@@ -30,17 +30,6 @@ services:
       - web
 
 
-  test-projet-1:
-    image: ghcr.io/figura01/test-projet-1:latest
-    container_name: test-projet-1
-    restart: unless-stopped
-
-    env_file:
-      - /srv/apps/test-projet-1/.env
-
-    networks:
-      - web
-
 
 volumes:
   caddy_data:

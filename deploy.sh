@@ -1,9 +1,14 @@
-#!/bin/bash
+#!/usr/bin/env bash
+
+set -e
 
 cd /srv/vps-infra
 
-git pull
+git pull --ff-only
 
-docker compose pull
+docker compose pull portfolio
+docker compose up -d --force-recreate portfolio
 
-docker compose up -d
+docker image prune -f
+
+docker compose ps portfolio

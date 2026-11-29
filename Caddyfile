@@ -7,7 +7,65 @@ laurent-vuillaume.ovh {
 	reverse_proxy portfolio:3000
 }
 
-# Projet 1
-test-projet-1.laurent-vuillaume.ovh {
-	reverse_proxy test-projet-1:3000
+# TechCorp
+staging.techcorp.laurent-vuillaume.ovh {
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy techcorp-staging-api:3000
+	}
+
+	handle {
+		reverse_proxy techcorp-staging-frontend:3000
+	}
+}
+
+techcorp.laurent-vuillaume.ovh {
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy techcorp-production-api:3000
+	}
+	handle {
+		reverse_proxy techcorp-production-frontend:3000
+	}
+}
+
+# À ajouter au Caddyfile de /srv/vps-infra, puis : docker compose restart caddy
+# Le DNS de snow-wild.laurent-vuillaume.ovh doit pointer vers le VPS (51.91.99.187).
+# Caddy obtient et renouvelle automatiquement le certificat HTTPS.
+
+# SNOW-WILD
+snow-wild.laurent-vuillaume.ovh {
+	encode gzip
+
+	# Notifications de paiement envoyées par Stripe : directement à l'API.
+	handle /stripe/* {
+		reverse_proxy snow-wild-backend:4000
+	}
+
+	# Tout le reste (pages et /graphql, relayé par Next.js) : le front.
+	handle {
+		reverse_proxy snow-wild-frontend:3000
+	}
+}
+
+# La Jungle Urbaine — préproduction (mot de passe + noindex)
+la-jungle-urbaine.laurent-vuillaume.ovh {
+	encode zstd gzip
+	header X-Robots-Tag "noindex, nofollow, noarchive"
+	@protected not path /api/stripe/webhook /api/cron/* /api/agenda/* /api/carte.csv /api/sante
+	basic_auth @protected {
+		demo $2a$14$.MPlOSIm30MxptHcaf61CeYCnf1c0CTfKadk4P.v2tZuo1D.tqoAm
+	}
+	reverse_proxy jungle-urbaine-app:3000
+}
+
+# Ancienne adresse de la préproduction : redirigée vers la nouvelle
+jungle-urbaine.laurent-vuillaume.ovh {
+	redir https://la-jungle-urbaine.laurent-vuillaume.ovh{uri} permanent
+}
+
+# Sneakly (boutique)
+sneakly-shop.laurent-vuillaume.ovh {
+	encode zstd gzip
+	reverse_proxy sneakly:3000
 }
