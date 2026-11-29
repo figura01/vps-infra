@@ -30,11 +30,71 @@ services:
       - web
 
 
+  # ---- Sneakly (boutique) : base Postgres, migrations Prisma, app Next.js ----
+  # Déployé par le workflow "Deploy" de figura01/sneakly-shop-ia.
+  sneakly-db:
+    image: postgres:18-alpine
+    container_name: sneakly-db
+    restart: unless-stopped
+
+    env_file:
+      - /srv/apps/sneakly/.env
+
+    # Postgres 18 : le volume se monte sur /var/lib/postgresql
+    volumes:
+      - sneakly_pgdata:/var/lib/postgresql
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+    networks:
+      - sneakly
+
+
+  # Applique les migrations (prisma migrate deploy) puis s'arrête.
+  sneakly-migrate:
+    image: ghcr.io/figura01/sneakly-migrate:latest
+    container_name: sneakly-migrate
+    restart: "no"
+
+    env_file:
+      - /srv/apps/sneakly/.env
+
+    depends_on:
+      sneakly-db:
+        condition: service_healthy
+
+    networks:
+      - sneakly
+
+
+  sneakly:
+    image: ghcr.io/figura01/sneakly:latest
+    container_name: sneakly
+    restart: unless-stopped
+
+    env_file:
+      - /srv/apps/sneakly/.env
+
+    depends_on:
+      sneakly-migrate:
+        condition: service_completed_successfully
+
+    networks:
+      - web
+      - sneakly
+
 
 volumes:
   caddy_data:
   caddy_config:
+  sneakly_pgdata:
 
 
 networks:
   web:
+  # Réseau privé de Sneakly : la base n'est joignable que par l'app et les migrations
+  sneakly:
