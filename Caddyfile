@@ -69,3 +69,15 @@ sneakly-shop.laurent-vuillaume.ovh {
 	encode zstd gzip
 	reverse_proxy sneakly:3000
 }
+
+# Devizo (devis et factures)
+devizo.laurent-vuillaume.ovh {
+	encode zstd gzip
+	reverse_proxy devizo-web:3000
+}
+
+# API publique de Devizo
+api-devizo.laurent-vuillaume.ovh {
+	encode zstd gzip
+	reverse_proxy devizo-api:3001
+}
